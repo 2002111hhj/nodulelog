@@ -2,11 +2,11 @@
 
 const NLCore = (function () {
   const CROPS = {
-    soybean: { label: '大豆', low: 100, high: 200 },
-    peanut: { label: '花生', low: 50, high: 120 },
-    milkvetch: { label: '紫云英', low: 50, high: 70 },
-    alfalfa: { label: '苜蓿', low: 150, high: 250 },
-    other: { label: '其他豆科', low: 40, high: 100 }
+    soybean: { label: 'Soybean', low: 100, high: 200 },
+    peanut: { label: 'Peanut', low: 50, high: 120 },
+    milkvetch: { label: 'Chinese milk vetch', low: 50, high: 70 },
+    alfalfa: { label: 'Alfalfa', low: 150, high: 250 },
+    other: { label: 'Other legume', low: 40, high: 100 }
   };
 
   const UREA_N_FRACTION = 0.46;
@@ -34,12 +34,12 @@ const NLCore = (function () {
   function levelOf(cropKey, est) {
     const crop = getCrop(cropKey);
     const potentialMid = (crop.low + crop.high) / 2;
-    if (!est || !potentialMid) return '低';
+    if (!est || !potentialMid) return 'Low';
     const mid = Number(est.mid) || 0;
     const ratio = mid / potentialMid;
-    if (ratio >= 0.75) return '高';
-    if (ratio >= 0.4) return '中';
-    return '低';
+    if (ratio >= 0.75) return 'High';
+    if (ratio >= 0.4) return 'Moderate';
+    return 'Low';
   }
 
   function latestObservationForPlot(state, plotId) {
@@ -60,8 +60,8 @@ const NLCore = (function () {
     const items = [];
 
     if (!latestObs) {
-      items.push('初花期挖取代表性植株，统计每株根瘤数。');
-      items.push('剖开根瘤记录粉红色（活跃）根瘤比例，并及时录入观测。');
+      items.push('Dig representative plants at early flowering and count nodules per plant.');
+      items.push('Cut nodules open and record the share of pink (active) nodules, then enter the observation promptly.');
       return items;
     }
 
@@ -70,35 +70,35 @@ const NLCore = (function () {
     const est = estimateObs(cropKey, nodules, active);
     const level = levelOf(cropKey, est);
 
-    if (level === '低') {
-      items.push('固氮偏低：检查土壤酸性、磷/钼缺乏、干旱或积水，并确认播种时是否使用根瘤菌剂；下季建议根瘤菌剂拌种并做土壤 pH 检测。');
+    if (level === 'Low') {
+      items.push('Low fixation: check soil acidity, phosphorus/molybdenum deficiency, drought or waterlogging, and confirm whether rhizobium inoculant was used at sowing; for the next season, treat seed with rhizobium inoculant and test soil pH.');
     }
 
     if (cropKey === 'soybean' || cropKey === 'peanut') {
-      if (level === '高') {
-        items.push('固氮量高：下茬建议安排玉米/小麦等需氮禾本科作物利用残效氮，并将根茬/秸秆还田。');
+      if (level === 'High') {
+        items.push('High fixation: plant a nitrogen-demanding cereal such as maize or wheat in the next rotation to use residual nitrogen, and return roots/stubble to the field.');
         if (cropKey === 'peanut') {
-          items.push('花生忌连作，必须与禾本科等非豆科作物轮作。');
+          items.push('Peanut must not follow peanut; rotate with a non-legume such as a cereal.');
         }
-      } else if (level === '中') {
-        items.push('保持根瘤菌接种和磷/钼营养；下茬禾本科可适当减少基肥氮，并看苗追肥。');
+      } else if (level === 'Moderate') {
+        items.push('Maintain rhizobium inoculation and phosphorus/molybdenum nutrition; the next cereal crop can receive slightly less basal nitrogen, with top-dressing by crop condition.');
       }
     } else if (cropKey === 'milkvetch') {
-      items.push('紫云英在盛花期翻压绿肥效果最好；留种田不要翻压。');
-      items.push('后茬水稻可按固氮估算适当减少氮肥用量。');
+      items.push('Chinese milk vetch gives the best green-manure effect when ploughed in at full flowering; do not plough in seed-production fields.');
+      items.push('The following rice crop can reduce nitrogen fertilizer according to the fixation estimate.');
     } else if (cropKey === 'alfalfa') {
-      items.push('苜蓿为多年生，不必急于轮作；每次刈割后补施磷钾肥。');
-      items.push('固氮高峰通常在第 2–3 年，继续做好根瘤观测。');
+      items.push('Alfalfa is perennial, so there is no need to rush rotation; apply phosphorus and potassium after each cutting.');
+      items.push('Fixation usually peaks in years 2–3; continue nodule observations.');
     } else {
-      if (level === '高') {
-        items.push('固氮量较高：下茬可安排需氮作物，并将根茬还田。');
-      } else if (level === '中') {
-        items.push('保持根瘤菌接种和磷/钼营养，下茬可适当减少基肥氮。');
+      if (level === 'High') {
+        items.push('Relatively high fixation: the next crop can be a nitrogen-demanding crop, and roots/stubble should be returned to the field.');
+      } else if (level === 'Moderate') {
+        items.push('Maintain rhizobium inoculation and phosphorus/molybdenum nutrition; the next crop can receive slightly less basal nitrogen.');
       }
     }
 
     if (items.length < 2) {
-      items.push('继续定期观测根瘤数与粉红比例，结合土壤墒情和养分状况调整管理。');
+      items.push('Continue regular observations of nodule number and pink share, and adjust management based on soil moisture and nutrient status.');
     }
 
     return items.slice(0, 3);
@@ -138,15 +138,15 @@ const NLCore = (function () {
   function sampleData() {
     return {
       plots: [
-        { id: 'pA', name: '东坡大豆田', crop: 'soybean', area: 0.8, sowDate: '2026-04-20' },
-        { id: 'pB', name: '河边紫云英', crop: 'milkvetch', area: 0.5, sowDate: '2025-10-15' }
+        { id: 'pA', name: 'East-slope soybean field', crop: 'soybean', area: 0.8, sowDate: '2026-04-20' },
+        { id: 'pB', name: 'Riverside Chinese milk vetch', crop: 'milkvetch', area: 0.5, sowDate: '2025-10-15' }
       ],
       observations: [
-        { id: 'o1', plotId: 'pA', date: '2026-06-10', nodules: 18, active: 55, note: '初花期根瘤偏少，部分发白。' },
-        { id: 'o2', plotId: 'pA', date: '2026-07-15', nodules: 34, active: 72, note: '根瘤增多，粉红比例上升。' },
-        { id: 'o3', plotId: 'pA', date: '2026-08-20', nodules: 42, active: 80, note: '盛花期根瘤饱满，固氮活跃。' },
-        { id: 'o4', plotId: 'pB', date: '2026-02-20', nodules: 26, active: 65, note: '越冬后恢复生长，根瘤中等。' },
-        { id: 'o5', plotId: 'pB', date: '2026-03-25', nodules: 38, active: 78, note: '盛花期根瘤大而粉红，准备翻压。' }
+        { id: 'o1', plotId: 'pA', date: '2026-06-10', nodules: 18, active: 55, note: 'At early flowering, nodules are somewhat few and some are white.' },
+        { id: 'o2', plotId: 'pA', date: '2026-07-15', nodules: 34, active: 72, note: 'Nodules are increasing and the pink share is rising.' },
+        { id: 'o3', plotId: 'pA', date: '2026-08-20', nodules: 42, active: 80, note: 'At full flowering, nodules are plump and fixation is active.' },
+        { id: 'o4', plotId: 'pB', date: '2026-02-20', nodules: 26, active: 65, note: 'Growth resumed after overwintering; nodules are moderate.' },
+        { id: 'o5', plotId: 'pB', date: '2026-03-25', nodules: 38, active: 78, note: 'At full flowering, nodules are large and pink; ready for ploughing in.' }
       ],
       settings: { ureaPrice: 2.2 }
     };
@@ -272,13 +272,13 @@ if (typeof document !== 'undefined') {
       const list = els.plotList;
       if (!list) return;
       if (!state.plots.length) {
-        list.innerHTML = '<p class="empty">暂无地块，请先添加地块。</p>';
+        list.innerHTML = '<p class="empty">No plots yet. Add a plot first.</p>';
         return;
       }
       list.innerHTML = state.plots.map(function (plot) {
         const crop = NLCore.CROPS[plot.crop] || NLCore.CROPS.other;
         const latest = getLatestObservation(plot.id);
-        let estimateText = '暂无观测';
+        let estimateText = 'No observations yet';
         if (latest) {
           const est = NLCore.estimateObs(plot.crop, latest.nodules, latest.active);
           estimateText = fmt1(est.low) + '–' + fmt1(est.high) + ' kg N/ha';
@@ -286,10 +286,10 @@ if (typeof document !== 'undefined') {
         return '<div class="item">' +
           '<div class="item-main">' +
             '<strong>' + esc(plot.name) + '</strong>' +
-            '<span>' + esc(crop.label) + ' · ' + fmt1(plot.area) + ' ha · 播期 ' + esc(plot.sowDate || '—') + '</span>' +
-            '<span>最新估算：' + estimateText + '</span>' +
+            '<span>' + esc(crop.label) + ' · ' + fmt1(plot.area) + ' ha · Sowing date ' + esc(plot.sowDate || '—') + '</span>' +
+            '<span>Latest estimate: ' + estimateText + '</span>' +
           '</div>' +
-          '<button type="button" data-delete-plot="' + esc(plot.id) + '">删除</button>' +
+          '<button type="button" data-delete-plot="' + esc(plot.id) + '">Delete</button>' +
         '</div>';
       }).join('');
     }
@@ -298,7 +298,7 @@ if (typeof document !== 'undefined') {
       const list = els.obsList;
       if (!list) return;
       if (!state.observations.length) {
-        list.innerHTML = '<p class="empty">暂无观测记录。</p>';
+        list.innerHTML = '<p class="empty">No observations yet.</p>';
         return;
       }
       const rows = state.observations.slice().sort(function (a, b) {
@@ -310,7 +310,7 @@ if (typeof document !== 'undefined') {
 
       list.innerHTML = rows.map(function (obs) {
         const plot = state.plots.find(function (p) { return p.id === obs.plotId; });
-        const plotName = plot ? plot.name : '（地块已删除）';
+        const plotName = plot ? plot.name : '(Plot deleted)';
         let estimateText = '—';
         if (plot) {
           const est = NLCore.estimateObs(plot.crop, obs.nodules, obs.active);
@@ -319,11 +319,11 @@ if (typeof document !== 'undefined') {
         return '<div class="item">' +
           '<div class="item-main">' +
             '<strong>' + esc(plotName) + '</strong>' +
-            '<span>' + esc(obs.date) + ' · 根瘤 ' + fmt1(obs.nodules) + ' 个/株 · 活跃 ' + fmt1(obs.active) + '%</span>' +
-            '<span>估算：' + estimateText + '</span>' +
+            '<span>' + esc(obs.date) + ' · Nodules per plant ' + fmt1(obs.nodules) + ' · Active ' + fmt1(obs.active) + '%</span>' +
+            '<span>Estimate: ' + estimateText + '</span>' +
             (obs.note ? '<span class="note">' + esc(obs.note) + '</span>' : '') +
           '</div>' +
-          '<button type="button" data-delete-obs="' + esc(obs.id) + '">删除</button>' +
+          '<button type="button" data-delete-obs="' + esc(obs.id) + '">Delete</button>' +
         '</div>';
       }).join('');
     }
@@ -332,10 +332,10 @@ if (typeof document !== 'undefined') {
       const select = els.obsPlot;
       if (!select) return;
       const current = select.value;
-      const options = ['<option value="">请选择地块</option>'].concat(
+      const options = ['<option value="">Select a plot</option>'].concat(
         state.plots.map(function (plot) {
           const crop = NLCore.CROPS[plot.crop] || NLCore.CROPS.other;
-          return '<option value="' + esc(plot.id) + '">' + esc(plot.name) + '（' + esc(crop.label) + '）</option>';
+          return '<option value="' + esc(plot.id) + '">' + esc(plot.name) + ' (' + esc(crop.label) + ')</option>';
         })
       );
       select.innerHTML = options.join('');
@@ -348,8 +348,8 @@ if (typeof document !== 'undefined') {
       const totals = NLCore.dashboardTotals(state);
       if (els.statN) els.statN.textContent = fmt1(totals.lowKg) + '–' + fmt1(totals.highKg);
       if (els.statUrea) els.statUrea.textContent = fmt1(totals.ureaLow) + '–' + fmt1(totals.ureaHigh);
-      if (els.statMoney) els.statMoney.textContent = '¥' + fmt1(totals.moneyLow) + '–¥' + fmt1(totals.moneyHigh);
-      if (els.statPlots) els.statPlots.textContent = state.plots.length + ' 地块 · ' + state.observations.length + ' 条观测';
+      if (els.statMoney) els.statMoney.textContent = '¥' + fmt1(totals.moneyLow) + '–' + fmt1(totals.moneyHigh);
+      if (els.statPlots) els.statPlots.textContent = state.plots.length + ' plots · ' + state.observations.length + ' observations';
       if (els.ureaPrice && document.activeElement !== els.ureaPrice) {
         els.ureaPrice.value = state.settings.ureaPrice;
       }
@@ -395,7 +395,7 @@ if (typeof document !== 'undefined') {
       });
 
       if (points.length < 2) {
-        showFallback('至少需要 2 条观测才能显示趋势');
+        showFallback('At least 2 observations are needed to show a trend');
         return;
       }
       hideFallback();
@@ -490,17 +490,17 @@ if (typeof document !== 'undefined') {
       const container = els.adviceList;
       if (!container) return;
       if (!state.plots.length) {
-        container.innerHTML = '<p class="empty">暂无地块，先添加地块并记录观测。</p>';
+        container.innerHTML = '<p class="empty">No plots yet. Add a plot and record observations first.</p>';
         return;
       }
       container.innerHTML = state.plots.map(function (plot) {
         const crop = NLCore.CROPS[plot.crop] || NLCore.CROPS.other;
         const latest = getLatestObservation(plot.id);
         const advice = NLCore.adviceFor(plot, latest);
-        let levelText = '暂无观测';
+        let levelText = 'No observations yet';
         if (latest) {
           const est = NLCore.estimateObs(plot.crop, latest.nodules, latest.active);
-          levelText = '固氮水平 ' + NLCore.levelOf(plot.crop, est);
+          levelText = 'Fixation level ' + NLCore.levelOf(plot.crop, est);
         }
         return '<div class="advice-card">' +
           '<h3>' + esc(plot.name) + ' <small>' + esc(crop.label) + ' · ' + levelText + '</small></h3>' +
@@ -529,15 +529,15 @@ if (typeof document !== 'undefined') {
         const crop = els.plotCrop ? els.plotCrop.value : '';
         const sowDate = els.plotSowDate ? els.plotSowDate.value : '';
         if (!name) {
-          alert('请填写地块名称');
+          alert('Enter a plot name');
           return;
         }
         if (!(area > 0)) {
-          alert('面积必须大于 0');
+          alert('Area must be greater than 0');
           return;
         }
         if (!NLCore.CROPS[crop]) {
-          alert('请选择作物');
+          alert('Select a crop');
           return;
         }
         const id = 'p' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
@@ -557,19 +557,19 @@ if (typeof document !== 'undefined') {
         const active = els.obsActive ? Number(els.obsActive.value) : NaN;
         const note = els.obsNote ? els.obsNote.value.trim() : '';
         if (!plotId) {
-          alert('请选择地块');
+          alert('Select a plot');
           return;
         }
         if (!date) {
-          alert('请选择观测日期');
+          alert('Select an observation date');
           return;
         }
         if (!(nodules >= 0)) {
-          alert('根瘤数必须大于等于 0');
+          alert('Nodule count must be 0 or greater');
           return;
         }
         if (!(active >= 0 && active <= 100)) {
-          alert('活跃根瘤比例必须在 0 到 100 之间');
+          alert('Active nodule share must be between 0 and 100');
           return;
         }
         const id = 'o' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
@@ -594,7 +594,7 @@ if (typeof document !== 'undefined') {
         const id = button.getAttribute('data-delete-plot');
         const plot = state.plots.find(function (p) { return p.id === id; });
         if (!plot) return;
-        if (!confirm('删除地块“' + plot.name + '”及其观测？')) return;
+        if (!confirm('Delete plot "' + plot.name + '" and its observations?')) return;
         state.plots = state.plots.filter(function (p) { return p.id !== id; });
         state.observations = state.observations.filter(function (o) { return o.plotId !== id; });
         saveState();
@@ -607,7 +607,7 @@ if (typeof document !== 'undefined') {
         const button = event.target.closest ? event.target.closest('button[data-delete-obs]') : null;
         if (!button) return;
         const id = button.getAttribute('data-delete-obs');
-        if (!confirm('删除这条观测？')) return;
+        if (!confirm('Delete this observation?')) return;
         state.observations = state.observations.filter(function (o) { return o.id !== id; });
         saveState();
         renderAll();
@@ -635,7 +635,7 @@ if (typeof document !== 'undefined') {
 
     if (els.clearAll) {
       els.clearAll.addEventListener('click', function () {
-        if (!confirm('确定清空所有地块和观测数据？')) return;
+        if (!confirm('Clear all plots and observations?')) return;
         state = defaultState();
         saveState();
         renderAll();
