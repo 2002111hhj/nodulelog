@@ -3,185 +3,184 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NoduleLog</title>
-<meta name="description" content="A field log for legume root-nodule observations and literature-based estimates of biological nitrogen fixation.">
-<link rel="stylesheet" href="style.css?v=5">
+<title>NoduleLog — Estimated nitrogen fixation</title>
+<meta name="description" content="NoduleLog estimates biological nitrogen fixation from legume root-nodule observations.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='20' r='7' fill='%231a7f37'/%3E%3Cpath d='M16 13c0-5 3-8 8-9-1 5-3 8-8 9z' fill='%232ea043'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 
-<header class="site-header">
-  <h1 class="wordmark">NoduleLog</h1>
-  <p class="tagline">A field log for biological nitrogen fixation</p>
-  <p class="disclaimer">Every figure on this page is a literature-based estimate of nitrogen fixed, not a field measurement.</p>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="wordmark" href="#top">NoduleLog</a>
+    <div class="topbar-actions">
+      <span class="pill">Estimate, not a measurement</span>
+      <button type="button" id="loadSample" class="btn btn-quiet">Load sample data</button>
+      <button type="button" id="clearAll" class="btn btn-quiet">Clear all</button>
+    </div>
+  </div>
 </header>
 
-<main>
+<main class="wrap" id="top">
 
-  <section id="dashboard" class="section">
-    <div class="section-head">
-      <p class="eyebrow">01 — Dashboard</p>
-      <h2>Estimated fixation</h2>
-      <p class="section-note">Totals are recalculated from the plots and observations below each time you add, edit or remove a record.</p>
+  <section class="hero" aria-label="Nitrogen fixation dashboard">
+    <div class="hero-main">
+      <p class="hero-label">Estimated nitrogen fixed</p>
+      <p class="hero-number">
+        <strong id="statN">82.5–153.9</strong>
+        <span class="hero-unit">kg N</span>
+      </p>
+      <div id="rangeBar" class="range-bar"></div>
+      <p class="hero-meta" id="statPlots">2 plots · 5 observations · latest observation per plot</p>
+      <p class="hero-disclaimer">Estimate, not a measurement</p>
+      <details class="method">
+        <summary>How this is estimated</summary>
+        <p>For each plot, the latest observation sets the estimate: crop potential range (kg N/ha per season, from published literature) × min(nodules per plant ÷ 40, 1) × share of pink (active) nodules × plot area. Totals sum the latest observation per plot, so repeat readings never double-count.</p>
+        <p>Potential ranges used: soybean 100–200, peanut 50–120, Chinese milk vetch 50–70, alfalfa 150–250, other legumes 40–100 kg N/ha. The low–high range is that literature range carried through the formula, not a confidence interval. Urea equivalent divides fixed nitrogen by 0.46, the nitrogen fraction of urea.</p>
+      </details>
     </div>
 
-    <div class="stats" role="group" aria-label="Summary of estimates">
-      <div class="stat">
-        <span class="stat-label">Estimated N fixed</span>
-        <strong class="stat-value" id="statN">0.0</strong>
-        <span class="stat-unit">kg N</span>
+    <div class="hero-side">
+      <div class="tiles">
+        <div class="tile">
+          <span class="tile-label">Urea equivalent</span>
+          <p class="tile-value"><strong id="statUrea">—</strong><span class="tile-unit">kg urea</span></p>
+        </div>
+        <div class="tile">
+          <span class="tile-label">Urea-equivalent value (CNY)</span>
+          <p class="tile-value"><strong id="statMoney">—</strong></p>
+        </div>
       </div>
-      <div class="stat">
-        <span class="stat-label">Urea equivalent</span>
-        <strong class="stat-value" id="statUrea">0.0</strong>
-        <span class="stat-unit">kg urea</span>
+      <div class="price-field">
+        <label for="ureaPrice">Urea price (CNY/kg)</label>
+        <input id="ureaPrice" name="ureaPrice" type="number" inputmode="decimal" min="0" step="0.1" value="2.2">
       </div>
-      <div class="stat">
-        <span class="stat-label">Urea cost saved</span>
-        <strong class="stat-value" id="statMoney">0</strong>
-        <span class="stat-unit">¥</span>
-      </div>
-      <div class="stat">
-        <span class="stat-label">Plots / observations</span>
-        <strong class="stat-value" id="statPlots">0 / 0</strong>
-        <span class="stat-unit">records in log</span>
-      </div>
+      <p class="price-basis">Value of the nitrogen-equivalent urea at this price. Not a measured fertilizer saving.</p>
+      <a class="btn btn-primary hero-cta" href="#record">Record observation</a>
     </div>
+  </section>
 
-    <div class="settings">
-      <label class="price-field" for="ureaPrice">
-        <span class="field-label">Urea price (¥/kg)</span>
-        <input type="number" id="ureaPrice" name="ureaPrice" step="0.1" min="0" value="2.2" inputmode="decimal">
-      </label>
-      <p class="hint">Default 2.2. Used to convert fixed nitrogen into urea equivalent and money saved.</p>
+  <section class="panel section">
+    <div class="panel-head">
+      <h2>Fixation by plot</h2>
+      <span class="panel-note">kg N, latest observation</span>
     </div>
+    <div id="cropChart" class="bar-chart"></div>
+  </section>
 
+  <section class="panel section">
+    <div class="panel-head">
+      <h2>Trend</h2>
+      <span class="panel-note">kg N/ha per observation, midpoint</span>
+    </div>
     <figure class="chart">
-      <figcaption>
-        <span class="chart-title">Fixation estimate by observation</span>
-        <span class="chart-meta">kg N/ha · midpoint of estimate range</span>
-      </figcaption>
-      <svg id="trendChart" viewBox="0 0 680 220" role="img" aria-label="Chart of estimated nitrogen fixation by observation">
-        <title>Estimated nitrogen fixation by observation</title>
-        <text id="chartFallback" class="chart-fallback" x="340" y="114" text-anchor="middle">No data yet</text>
+      <svg id="trendChart" viewBox="0 0 680 260" role="img" aria-label="Estimated nitrogen fixation trend by observation date">
+        <text id="chartFallback" class="chart-fallback" x="340" y="134" text-anchor="middle">No observations yet</text>
       </svg>
     </figure>
   </section>
 
-  <section id="plots" class="section">
-    <div class="section-head">
-      <p class="eyebrow">02 — Plots</p>
-      <h2>Plots</h2>
-      <p class="section-note">One row per field. Crop and sowing date set the fixation potential used in the estimate; area sets how much of it counts.</p>
+  <section class="section">
+    <h2 class="section-title">Plots</h2>
+
+    <div id="plotList" class="plot-grid"></div>
+
+    <div class="panel form-panel">
+      <h3 class="panel-title">Add a plot</h3>
+      <form id="plotForm" class="form-grid">
+        <div class="field">
+          <label for="plotName">Plot name</label>
+          <input id="plotName" name="name" type="text" placeholder="East slope soybean field" autocomplete="off" required>
+        </div>
+        <div class="field">
+          <label for="plotArea">Area (ha)</label>
+          <input id="plotArea" name="areaHa" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.35" required>
+        </div>
+        <div class="field">
+          <label for="plotCrop">Crop</label>
+          <select id="plotCrop" name="crop">
+            <option value="soybean">Soybean</option>
+            <option value="peanut">Peanut</option>
+            <option value="milkvetch">Chinese milk vetch</option>
+            <option value="alfalfa">Alfalfa</option>
+            <option value="other">Other legume</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="plotSowDate">Sowing date</label>
+          <input id="plotSowDate" name="sowDate" type="text" placeholder="YYYY-MM-DD" pattern="\d{4}-\d{2}-\d{2}" title="Use YYYY-MM-DD" inputmode="numeric" autocomplete="off">
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Add plot</button>
+        </div>
+      </form>
     </div>
-
-    <form id="plotForm" class="form-grid">
-      <label class="field" for="plotName">
-        <span class="field-label">Plot name</span>
-        <input type="text" id="plotName" name="name" required placeholder="East slope soybean field">
-      </label>
-      <label class="field" for="plotArea">
-        <span class="field-label">Area (ha)</span>
-        <input type="number" id="plotArea" name="areaHa" step="0.01" min="0" required placeholder="0.35">
-      </label>
-      <label class="field" for="plotCrop">
-        <span class="field-label">Crop</span>
-        <select id="plotCrop" name="crop">
-          <option value="soybean">Soybean</option>
-          <option value="peanut">Peanut</option>
-          <option value="milkvetch">Chinese milk vetch</option>
-          <option value="alfalfa">Alfalfa</option>
-          <option value="other">Other legume</option>
-        </select>
-      </label>
-      <label class="field" for="plotSowDate">
-        <span class="field-label">Sowing date</span>
-        <input type="text" id="plotSowDate" name="sowDate" placeholder="YYYY-MM-DD" pattern="\d{4}-\d{2}-\d{2}" title="Use YYYY-MM-DD" inputmode="numeric" autocomplete="off">
-      </label>
-      <div class="form-actions">
-        <button type="submit" class="btn">Add plot</button>
-      </div>
-    </form>
-
-    <div id="plotList" class="list"></div>
   </section>
 
-  <section id="observations" class="section">
-    <div class="section-head">
-      <p class="eyebrow">03 — Observations</p>
-      <h2>Observations</h2>
-      <p class="section-note">Count nodules on a few plants per plot. The share of pink, active nodules is what tells you whether they are working.</p>
-    </div>
-
-    <form id="obsForm" class="form-grid">
-      <label class="field" for="obsPlot">
-        <span class="field-label">Plot</span>
-        <select id="obsPlot" name="plotId"></select>
-      </label>
-      <label class="field" for="obsDate">
-        <span class="field-label">Date</span>
-        <input type="text" id="obsDate" name="date" placeholder="YYYY-MM-DD" pattern="\d{4}-\d{2}-\d{2}" title="Use YYYY-MM-DD" inputmode="numeric" autocomplete="off" required>
-      </label>
-      <label class="field" for="obsNodules">
-        <span class="field-label">Nodules per plant</span>
-        <input type="number" id="obsNodules" name="nodulesPerPlant" min="0" step="1" required placeholder="24">
-      </label>
-      <label class="field" for="obsActive">
-        <span class="field-label">Active (pink) nodules %</span>
-        <input type="number" id="obsActive" name="activePct" min="0" max="100" step="1" placeholder="0–100">
-      </label>
-      <label class="field span-2" for="obsNote">
-        <span class="field-label">Note</span>
-        <input type="text" id="obsNote" name="note" placeholder="Many nodules on the main root, few on laterals">
-      </label>
-      <div class="field span-2 photo-field">
-        <span class="field-label">Photo (optional)</span>
-        <div class="photo-row">
-          <label class="btn btn-quiet photo-pick" for="obsPhoto">Add photo</label>
-          <input type="file" id="obsPhoto" name="photo" accept="image/*" hidden>
-          <span id="photoName" class="photo-name"></span>
-        </div>
-        <div id="photoPreview" class="photo-preview" hidden>
-          <img id="photoPreviewImg" alt="Selected observation photo">
-          <button type="button" id="photoRemove" class="btn btn-quiet">Remove photo</button>
-        </div>
-        <p class="hint">Optional. The photo is resized in your browser (longest side at most 800 px) and stored only on this device.</p>
-      </div>
-      <div class="form-actions">
-        <button type="submit" class="btn">Record observation</button>
-      </div>
-    </form>
+  <section class="section">
+    <h2 class="section-title">Observations</h2>
 
     <div id="obsList" class="list"></div>
+
+    <div class="panel form-panel" id="record">
+      <h3 class="panel-title">Record an observation</h3>
+      <form id="obsForm" class="form-grid">
+        <div class="field">
+          <label for="obsPlot">Plot</label>
+          <select id="obsPlot" name="plotId"></select>
+        </div>
+        <div class="field">
+          <label for="obsDate">Date</label>
+          <input id="obsDate" name="date" type="text" placeholder="YYYY-MM-DD" pattern="\d{4}-\d{2}-\d{2}" title="Use YYYY-MM-DD" inputmode="numeric" autocomplete="off" required>
+        </div>
+        <div class="field">
+          <label for="obsNodules">Nodules per plant</label>
+          <input id="obsNodules" name="nodulesPerPlant" type="number" inputmode="numeric" min="0" step="1" placeholder="24" required>
+        </div>
+        <div class="field">
+          <label for="obsActive">Active (pink) nodules %</label>
+          <input id="obsActive" name="activePct" type="number" inputmode="numeric" min="0" max="100" step="1" placeholder="0–100">
+        </div>
+        <div class="field field-wide">
+          <label for="obsNote">Note</label>
+          <input id="obsNote" name="note" type="text" placeholder="Many nodules on the main root, few on laterals">
+        </div>
+        <div class="field field-wide">
+          <span class="field-label">Photo (optional)</span>
+          <div class="photo-row">
+            <input id="obsPhoto" name="photo" type="file" accept="image/*" hidden>
+            <label for="obsPhoto" class="photo-pick">Add photo</label>
+            <span id="photoName" class="photo-name"></span>
+          </div>
+          <div id="photoPreview" class="photo-preview" hidden>
+            <img id="photoPreviewImg" alt="Selected observation photo">
+            <button type="button" id="photoRemove" class="btn btn-quiet btn-small">Remove photo</button>
+          </div>
+          <p class="hint">Optional. The photo is resized in your browser (longest side at most 800 px) and stored only on this device.</p>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Record observation</button>
+        </div>
+      </form>
+    </div>
   </section>
 
-  <section id="advice" class="section">
-    <div class="section-head">
-      <p class="eyebrow">04 — Rotation advice</p>
-      <h2>Rotation advice</h2>
-      <p class="section-note">Read from the plots and readings you have logged so far. Treat it as a prompt for the next season, not a prescription.</p>
-    </div>
-
-    <div id="adviceList" class="list"></div>
+  <section class="section">
+    <h2 class="section-title">Rotation advice</h2>
+    <div id="adviceList" class="advice-grid"></div>
   </section>
 
 </main>
 
-<footer class="site-footer">
-  <div class="footer-actions">
-    <button type="button" id="loadSample" class="btn btn-quiet">Load sample data</button>
-    <button type="button" id="clearAll" class="btn btn-quiet">Clear all</button>
-  </div>
-  <p class="basis">
-    Nodule activity is read following the Saskatchewan government nodulation assessment guide and the Australian MLA guide.
-    Crop potential ranges are documented in nfix-basis.md. All output remains an estimate.
-  </p>
+<footer class="footer wrap">
+  <p>Nodule activity is read following the Saskatchewan government nodulation assessment guide and the Australian MLA guide. Crop potential ranges and sources are documented in the project README. All figures are estimates, not measurements.</p>
 </footer>
 
 <div id="photoOverlay" class="photo-overlay" hidden role="dialog" aria-modal="true" aria-label="Observation photo">
+  <button type="button" id="photoOverlayClose" class="photo-overlay-close">Close</button>
   <img id="photoOverlayImg" alt="Observation photo">
-  <button type="button" id="photoOverlayClose" class="btn btn-quiet">Close</button>
 </div>
 
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

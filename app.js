@@ -250,6 +250,7 @@ if (typeof document !== 'undefined') {
       statPlots: document.getElementById('statPlots'),
       ureaPrice: document.getElementById('ureaPrice'),
       trendChart: document.getElementById('trendChart'),
+      cropChart: document.getElementById('cropChart'),
       chartFallback: document.getElementById('chartFallback'),
       plotForm: document.getElementById('plotForm'),
       plotName: document.getElementById('plotName'),
@@ -301,29 +302,48 @@ if (typeof document !== 'undefined') {
     }
 
     function renderPlots() {
-      const list = els.plotList;
-      if (!list) return;
+      if (!els.plotList) return;
       if (!state.plots.length) {
-        list.innerHTML = '<p class="empty">No plots yet. Add a plot first.</p>';
+        els.plotList.innerHTML = '<p class="empty">No plots yet. Add your first plot below.</p>';
         return;
       }
-      list.innerHTML = state.plots.map(function (plot) {
-        const crop = NLCore.CROPS[plot.crop] || NLCore.CROPS.other;
-        const latest = getLatestObservation(plot.id);
-        let estimateText = 'No observations yet';
+      function num1(value) {
+        var n = Number(value);
+        if (!isFinite(n)) n = 0;
+        return Math.round(n * 10) / 10;
+      }
+      var html = [];
+      for (var i = 0; i < state.plots.length; i++) {
+        var plot = state.plots[i];
+        var plotName = plot.name || '';
+        var cropLabel = (NLCore.CROPS[plot.crop] && NLCore.CROPS[plot.crop].label) || plot.crop || '';
+        var area = Number(plot.area) || 0;
+        var latest = getLatestObservation(plot.id);
+        var card = '<article class="plot-card"><div class="plot-card-head"><div><h3 class="plot-name">' + esc(plotName) + '</h3><span class="crop-badge">' + esc(cropLabel) + '</span></div><button type="button" class="btn-quiet btn-small" data-delete-plot="' + esc(plot.id) + '">Delete</button></div>';
         if (latest) {
-          const est = NLCore.estimateObs(plot.crop, latest.nodules, latest.active);
-          estimateText = fmt1(est.low) + '–' + fmt1(est.high) + ' kg N/ha';
+          var est = NLCore.estimateObs(plot.crop, latest.nodules, latest.active);
+          var low = Number(est.low) || 0;
+          var high = Number(est.high) || 0;
+          var totalLow = low * area;
+          var totalHigh = high * area;
+          var nodules = Number(latest.nodules);
+          if (!isFinite(nodules)) nodules = 0;
+          var active = Number(latest.active);
+          if (!isFinite(active)) active = 0;
+          var nodFill = Math.max(0, Math.min(100, (nodules / 40) * 100));
+          var activeFill = Math.max(0, Math.min(100, active));
+          card += '<div class="plot-estimate"><strong class="plot-big">' + fmt1(low) + '–' + fmt1(high) + '</strong> <span class="plot-unit">kg N/ha</span></div>';
+          card += '<div class="plot-sub">' + fmt1(totalLow) + '–' + fmt1(totalHigh) + ' kg N on ' + fmt1(area) + ' ha · latest ' + esc(latest.date || '') + '</div>';
+          card += '<div class="meter-row"><span class="meter-label">Nodules per plant</span><div class="meter"><div class="meter-fill" style="width:' + nodFill.toFixed(1) + '%"></div></div><span class="meter-value">' + num1(nodules) + '</span></div>';
+          card += '<div class="meter-row"><span class="meter-label">Pink (active) nodules</span><div class="meter"><div class="meter-fill pink" style="width:' + activeFill.toFixed(1) + '%"></div></div><span class="meter-value">' + num1(active) + '%</span></div>';
+        } else {
+          card += '<p class="plot-none">No observations yet. Dig a plant at early flowering and record nodule count and pink share.</p>';
         }
-        return '<div class="item">' +
-          '<div class="item-main">' +
-            '<strong>' + esc(plot.name) + '</strong>' +
-            '<span>' + esc(crop.label) + ' · ' + fmt1(plot.area) + ' ha · Sowing date ' + esc(plot.sowDate || '—') + '</span>' +
-            '<span>Latest estimate: ' + estimateText + '</span>' +
-          '</div>' +
-          '<button type="button" data-delete-plot="' + esc(plot.id) + '">Delete</button>' +
-        '</div>';
-      }).join('');
+        var meta = plot.sowDate ? 'Sown ' + esc(plot.sowDate) + ' · ' + fmt1(area) + ' ha' : fmt1(area) + ' ha';
+        card += '<div class="plot-meta">' + meta + '</div></article>';
+        html.push(card);
+      }
+      els.plotList.innerHTML = html.join('');
     }
 
     function renderObs() {
@@ -381,168 +401,350 @@ if (typeof document !== 'undefined') {
     }
 
     function renderDashboard() {
-      const totals = NLCore.dashboardTotals(state);
-      if (els.statN) els.statN.textContent = fmt1(totals.lowKg) + '–' + fmt1(totals.highKg);
-      if (els.statUrea) els.statUrea.textContent = fmt1(totals.ureaLow) + '–' + fmt1(totals.ureaHigh);
-      if (els.statMoney) els.statMoney.textContent = '¥' + fmt1(totals.moneyLow) + '–' + fmt1(totals.moneyHigh);
-      if (els.statPlots) els.statPlots.textContent = state.plots.length + ' plots · ' + state.observations.length + ' observations';
+      var totals = NLCore.dashboardTotals(state);
+      if (els.statN) {
+        els.statN.textContent = fmt1(totals.lowKg) + '–' + fmt1(totals.highKg);
+      }
+      if (els.statUrea) {
+        els.statUrea.textContent = fmt1(totals.ureaLow) + '–' + fmt1(totals.ureaHigh);
+      }
+      if (els.statMoney) {
+        els.statMoney.textContent = '¥' + fmt1(totals.moneyLow) + '–' + fmt1(totals.moneyHigh);
+      }
+      if (els.statPlots) {
+        var plotCount = state.plots.length;
+        var obsCount = state.observations.length;
+        els.statPlots.textContent = plotCount + (plotCount === 1 ? ' plot' : ' plots') + ' · ' + obsCount + (obsCount === 1 ? ' observation' : ' observations') + ' · latest observation per plot';
+      }
       if (els.ureaPrice && document.activeElement !== els.ureaPrice) {
         els.ureaPrice.value = state.settings.ureaPrice;
       }
+      renderRangeBar(totals);
+      renderCropChart();
       drawTrendChart();
     }
 
-    function drawTrendChart() {
-      const svg = els.trendChart;
-      if (!svg) return;
+    function renderRangeBar(totals) {
+      var el = document.getElementById('rangeBar');
+      if (!el) return;
+      var low = Number(totals.lowKg) || 0;
+      var high = Number(totals.highKg) || 0;
+      var max = high > 0 ? high * 1.25 : 0;
+      function pct(value) {
+        if (max <= 0) return 0;
+        var p = (Number(value) || 0) / max * 100;
+        if (p < 0) p = 0;
+        if (p > 100) p = 100;
+        return p;
+      }
+      var leftPct = Math.max(0, Math.min(100, pct(low)));
+      var rightPct = Math.max(0, Math.min(100, pct(high)));
+      var widthPct = Math.max(0, Math.min(100, rightPct - leftPct));
+      var mid = (low + high) / 2;
+      var maxLabel = max > 0 ? String(Math.round(max)) : '0';
+      var html = '<div class="range-track"><div class="range-fill" style="left:' + leftPct.toFixed(1) + '%;width:' + widthPct.toFixed(1) + '%"></div></div>';
+      html += '<div class="range-scale"><span>0</span><span class="range-mid" style="left:' + Math.max(9, Math.min(91, (leftPct + rightPct) / 2)).toFixed(1) + '%">' + esc(fmt1(mid) + ' kg N') + '</span><span>' + esc(maxLabel) + '</span></div>';
+      el.innerHTML = html;
+    }
 
-      const NS = 'http://www.w3.org/2000/svg';
-      let content = svg.querySelector('g[data-chart-content="1"]');
+    function renderCropChart() {
+      var container = els.cropChart || els.cropBars || els.barChart;
+      if (!container) return;
+
+      var plots = state.plots || [];
+      if (!plots.length) {
+        container.innerHTML = '<p class="bar-empty">Add a plot and record an observation to see the chart.</p>';
+        return;
+      }
+
+      var items = [];
+      var maxHigh = 0;
+
+      for (var i = 0; i < plots.length; i++) {
+        var plot = plots[i];
+        var area = Number(plot.area);
+        if (!isFinite(area)) area = 0;
+        var crop = NLCore.CROPS && NLCore.CROPS[plot.crop];
+        var cropLabel = crop ? crop.label : plot.crop;
+        var latest = getLatestObservation(plot.id);
+        var item = {
+          plot: plot,
+          areaText: String(area),
+          cropLabel: cropLabel || '',
+          hasObs: false,
+          totalLow: 0,
+          totalHigh: 0,
+          totalMid: 0
+        };
+        if (latest) {
+          var est = NLCore.estimateObs(plot.crop, latest.nodules, latest.active);
+          if (est) {
+            var low = Number(est.low);
+            var high = Number(est.high);
+            var mid = Number(est.mid);
+            if (isFinite(low) && isFinite(high) && isFinite(mid)) {
+              item.hasObs = true;
+              item.totalLow = low * area;
+              item.totalHigh = high * area;
+              item.totalMid = mid * area;
+              if (item.totalHigh > maxHigh) maxHigh = item.totalHigh;
+            }
+          }
+        }
+        items.push(item);
+      }
+
+      var scaleMax = maxHigh * 1.1;
+      if (!(scaleMax > 0)) scaleMax = 1;
+
+      function pct(value) {
+        var p = value / scaleMax * 100;
+        if (!isFinite(p)) p = 0;
+        if (p < 0) p = 0;
+        if (p > 100) p = 100;
+        return p.toFixed(1);
+      }
+
+      items.sort(function (a, b) {
+        if (a.hasObs && !b.hasObs) return -1;
+        if (!a.hasObs && b.hasObs) return 1;
+        if (a.hasObs && b.hasObs) return b.totalMid - a.totalMid;
+        return 0;
+      });
+
+      var html = '';
+      for (var j = 0; j < items.length; j++) {
+        var it = items[j];
+        var name = esc(String(it.plot.name || ''));
+        var cropText = esc(String(it.cropLabel || ''));
+        var labelHtml = '<div class="bar-label"><span class="bar-name">' + name + '</span><span class="bar-crop">' + cropText + ' · ' + it.areaText + ' ha</span></div>';
+        if (it.hasObs) {
+          var left = pct(it.totalLow);
+          var widthPct = pct(it.totalHigh - it.totalLow);
+          var midLeft = pct(it.totalMid);
+          html += '<div class="bar-row">' + labelHtml + '<div class="bar-track"><div class="bar-range" style="left:' + left + '%;width:' + widthPct + '%"></div><div class="bar-mid" style="left:' + midLeft + '%"></div></div><div class="bar-value">' + fmt1(it.totalLow) + '–' + fmt1(it.totalHigh) + ' <span class="bar-unit">kg N</span></div></div>';
+        } else {
+          html += '<div class="bar-row">' + labelHtml + '<div class="bar-track"></div><div class="bar-value bar-none">No observations yet</div></div>';
+        }
+      }
+      container.innerHTML = html;
+    }
+
+    function drawTrendChart() {
+      var SVG_NS = 'http://www.w3.org/2000/svg';
+      var svg = els.trendChart;
+      if (!svg) return;
+      svg.setAttribute('viewBox', '0 0 680 260');
+      var content = svg.querySelector('g[data-chart-content="1"]');
       if (!content) {
-        content = document.createElementNS(NS, 'g');
+        content = document.createElementNS(SVG_NS, 'g');
         content.setAttribute('data-chart-content', '1');
         svg.appendChild(content);
       }
-      while (content.firstChild) content.removeChild(content.firstChild);
+      while (content.firstChild) {
+        content.removeChild(content.firstChild);
+      }
+      function addSvg(tag, attrs) {
+        var el = document.createElementNS(SVG_NS, tag);
+        if (attrs) {
+          for (var k in attrs) {
+            if (Object.prototype.hasOwnProperty.call(attrs, k)) {
+              el.setAttribute(k, attrs[k]);
+            }
+          }
+        }
+        content.appendChild(el);
+        return el;
+      }
+      function parseDate(value) {
+        if (typeof value !== 'string') return NaN;
+        var m = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (!m) return NaN;
+        var y = Number(m[1]);
+        var mo = Number(m[2]);
+        var d = Number(m[3]);
+        var t = Date.UTC(y, mo - 1, d);
+        var dt = new Date(t);
+        if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return NaN;
+        return t;
+      }
+      function mmdd(ts) {
+        var d = new Date(ts);
+        var mo = d.getUTCMonth() + 1;
+        var day = d.getUTCDate();
+        return (mo < 10 ? '0' + mo : String(mo)) + '-' + (day < 10 ? '0' + day : String(day));
+      }
 
-      const fallback = els.chartFallback;
-      function showFallback(message) {
-        if (fallback) {
-          fallback.textContent = message;
-          fallback.style.display = '';
+      var colors = ['#1a7f37', '#b45309', '#2563eb', '#9333ea', '#0f766e', '#be123c'];
+      var plots = state.plots || [];
+      var observations = state.observations || [];
+      var series = [];
+      var maxMid = 0;
+      var validPointCount = 0;
+      var minT = Infinity;
+      var maxT = -Infinity;
+
+      for (var i = 0; i < plots.length; i++) {
+        var plot = plots[i];
+        var points = [];
+        for (var j = 0; j < observations.length; j++) {
+          var obs = observations[j];
+          if (obs.plotId !== plot.id) continue;
+          var t = parseDate(obs.date);
+          if (!isFinite(t)) continue;
+          var est = NLCore.estimateObs(plot.crop, obs.nodules, obs.active);
+          var mid = est ? Number(est.mid) : NaN;
+          if (!isFinite(mid)) continue;
+          points.push({ t: t, mid: mid });
+          validPointCount++;
+          if (mid > maxMid) maxMid = mid;
+          if (t < minT) minT = t;
+          if (t > maxT) maxT = t;
+        }
+        if (points.length) {
+          points.sort(function (a, b) { return a.t - b.t; });
+          series.push({ plot: plot, color: colors[series.length % colors.length], points: points });
         }
       }
-      function hideFallback() {
-        if (fallback) fallback.style.display = 'none';
-      }
 
-      const points = state.observations.map(function (obs) {
-        const plot = state.plots.find(function (p) { return p.id === obs.plotId; });
-        if (!plot) return null;
-        const est = NLCore.estimateObs(plot.crop, obs.nodules, obs.active);
-        return {
-          date: String(obs.date || ''),
-          id: String(obs.id || ''),
-          mid: est.mid
-        };
-      }).filter(Boolean).sort(function (a, b) {
-        if (a.date === b.date) return a.id.localeCompare(b.id);
-        return a.date.localeCompare(b.date);
-      });
-
-      if (points.length < 2) {
-        showFallback('At least 2 observations are needed to show a trend');
+      if (!validPointCount) {
+        if (els.chartFallback) {
+          els.chartFallback.style.display = '';
+          els.chartFallback.textContent = 'Record an observation to see the trend';
+        }
         return;
       }
-      hideFallback();
-
-      let width = 600;
-      let height = 220;
-      const viewBox = svg.viewBox && svg.viewBox.baseVal;
-      if (viewBox && viewBox.width && viewBox.height) {
-        width = viewBox.width;
-        height = viewBox.height;
-      } else {
-        svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+      if (els.chartFallback) {
+        els.chartFallback.style.display = 'none';
       }
 
-      const left = 46;
-      const right = 24;
-      const top = 20;
-      const bottom = 38;
-      const plotLeft = left;
-      const plotRight = width - right;
-      const plotTop = top;
-      const plotBottom = height - bottom;
-
-      const maxData = Math.max.apply(null, points.map(function (p) { return p.mid; }));
-      const yMax = Math.max(1, maxData * 1.15);
-
-      function xAt(index) {
-        return plotLeft + (index / (points.length - 1)) * (plotRight - plotLeft);
-      }
-      function yAt(value) {
-        return plotBottom - (value / yMax) * (plotBottom - plotTop);
-      }
-
-      function addSvg(tag, attrs, textContent) {
-        const node = document.createElementNS(NS, tag);
-        if (attrs) {
-          Object.keys(attrs).forEach(function (key) {
-            node.setAttribute(key, attrs[key]);
-          });
+      var width = 680;
+      var height = 260;
+      var left = 52;
+      var right = 28;
+      var bottom = 36;
+      var legendItems = [];
+      var legendX = left;
+      var legendRow = 0;
+      for (var s = 0; s < series.length; s++) {
+        var name = String(series[s].plot.name || '');
+        var itemWidth = 34 + name.length * 7.5;
+        if (legendX + itemWidth > width - right && legendX > left) {
+          legendRow++;
+          legendX = left;
         }
-        if (textContent != null) node.textContent = textContent;
-        content.appendChild(node);
-        return node;
+        legendItems.push({ x: legendX, row: legendRow });
+        legendX += itemWidth;
+      }
+      var legendRows = legendRow + 1;
+      var top = 16 + legendRows * 22 + 10;
+      var plotWidth = width - left - right;
+      var plotHeight = height - top - bottom;
+      var maxY = Math.max(1, maxMid * 1.15);
+      var dateSpan = maxT - minT;
+
+      function xFor(t) {
+        if (dateSpan <= 0) return left + plotWidth / 2;
+        return left + ((t - minT) / dateSpan) * plotWidth;
+      }
+      function yFor(v) {
+        return top + plotHeight - (v / maxY) * plotHeight;
       }
 
-      addSvg('line', { x1: plotLeft, y1: plotTop, x2: plotLeft, y2: plotBottom, stroke: '#b8c9b8', 'stroke-width': '1' });
-      addSvg('line', { x1: plotLeft, y1: plotBottom, x2: plotRight, y2: plotBottom, stroke: '#b8c9b8', 'stroke-width': '1' });
-      addSvg('text', { x: plotLeft, y: plotTop - 6, 'font-size': '10', fill: '#555' }, 'kg N/ha');
+      for (var g = 0; g < 4; g++) {
+        var val = (maxY * g) / 3;
+        var gy = yFor(val);
+        addSvg('line', { x1: left, y1: gy, x2: left + plotWidth, y2: gy, stroke: '#e3e6e8', 'stroke-width': 1 });
+        var gridLabel = addSvg('text', { x: left - 8, y: gy + 4, 'font-size': 14, fill: '#59636e', 'text-anchor': 'end', 'font-family': 'inherit' });
+        gridLabel.textContent = fmt1(val);
+      }
 
-      const polylinePoints = points.map(function (point, index) {
-        return xAt(index) + ',' + yAt(point.mid);
-      }).join(' ');
+      for (var li = 0; li < series.length; li++) {
+        var item = legendItems[li];
+        var lx = item.x;
+        var ly = 16 + item.row * 22;
+        addSvg('line', { x1: lx, y1: ly, x2: lx + 18, y2: ly, stroke: series[li].color, 'stroke-width': 3, 'stroke-linecap': 'round' });
+        var legendText = addSvg('text', { x: lx + 24, y: ly + 5, 'font-size': 14, fill: '#1f2328', 'font-family': 'inherit' });
+        legendText.textContent = String(series[li].plot.name || '');
+      }
 
-      addSvg('polyline', {
-        points: polylinePoints,
-        fill: 'none',
-        stroke: '#2f7d32',
-        'stroke-width': '2.5',
-        'stroke-linejoin': 'round',
-        'stroke-linecap': 'round'
-      });
+      var labelY = height - 12;
+      if (dateSpan <= 0) {
+        var centeredLabel = addSvg('text', { x: left + plotWidth / 2, y: labelY, 'font-size': 14, fill: '#59636e', 'text-anchor': 'middle', 'font-family': 'inherit' });
+        centeredLabel.textContent = mmdd(minT);
+      } else {
+        var firstLabel = addSvg('text', { x: left, y: labelY, 'font-size': 14, fill: '#59636e', 'text-anchor': 'start', 'font-family': 'inherit' });
+        firstLabel.textContent = mmdd(minT);
+        var lastLabel = addSvg('text', { x: left + plotWidth, y: labelY, 'font-size': 14, fill: '#59636e', 'text-anchor': 'end', 'font-family': 'inherit' });
+        lastLabel.textContent = mmdd(maxT);
+        if (dateSpan > 60 * 24 * 60 * 60 * 1000) {
+          var midT = minT + dateSpan / 2;
+          var midLabel = addSvg('text', { x: xFor(midT), y: labelY, 'font-size': 14, fill: '#59636e', 'text-anchor': 'middle', 'font-family': 'inherit' });
+          midLabel.textContent = mmdd(midT);
+        }
+      }
 
-      points.forEach(function (point, index) {
-        const x = xAt(index);
-        const y = yAt(point.mid);
-        addSvg('circle', {
-          cx: x,
-          cy: y,
-          r: '4',
-          fill: '#2f7d32',
-          stroke: '#ffffff',
-          'stroke-width': '1.5'
-        });
-        addSvg('text', {
-          x: x,
-          y: y - 8,
-          'text-anchor': 'middle',
-          'font-size': '9',
-          fill: '#1b5e20'
-        }, fmt1(point.mid));
-        addSvg('text', {
-          x: x,
-          y: plotBottom + 18,
-          'text-anchor': 'middle',
-          'font-size': '10',
-          fill: '#555'
-        }, point.date.length >= 10 ? point.date.slice(5) : point.date);
-      });
+      for (var si = 0; si < series.length; si++) {
+        var ser = series[si];
+        var pts = [];
+        for (var pi = 0; pi < ser.points.length; pi++) {
+          var p = ser.points[pi];
+          p.x = xFor(p.t);
+          p.y = yFor(p.mid);
+          pts.push(p.x + ',' + p.y);
+        }
+        if (ser.points.length >= 2) {
+          addSvg('polyline', { points: pts.join(' '), fill: 'none', stroke: ser.color, 'stroke-width': 3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
+        }
+        for (var ci = 0; ci < ser.points.length; ci++) {
+          var pt = ser.points[ci];
+          addSvg('circle', { cx: pt.x, cy: pt.y, r: 5, fill: '#fff', stroke: ser.color, 'stroke-width': 2.5 });
+          var valueLabel = addSvg('text', { x: pt.x, y: pt.y - 10, 'font-size': 14, 'font-weight': 600, fill: ser.color, 'text-anchor': 'middle', 'font-family': 'inherit' });
+          valueLabel.textContent = fmt1(pt.mid);
+        }
+      }
     }
 
     function renderAdvice() {
-      const container = els.adviceList;
-      if (!container) return;
+      if (!els.adviceList) return;
       if (!state.plots.length) {
-        container.innerHTML = '<p class="empty">No plots yet. Add a plot and record observations first.</p>';
+        els.adviceList.innerHTML = '<p class="empty">No plots yet. Add a plot and record observations first.</p>';
         return;
       }
-      container.innerHTML = state.plots.map(function (plot) {
-        const crop = NLCore.CROPS[plot.crop] || NLCore.CROPS.other;
-        const latest = getLatestObservation(plot.id);
-        const advice = NLCore.adviceFor(plot, latest);
-        let levelText = 'No observations yet';
+      function levelText(level) {
+        if (level === 'High') return 'High fixation';
+        if (level === 'Moderate') return 'Moderate fixation';
+        if (level === 'Low') return 'Low fixation';
+        return 'No observations yet';
+      }
+      function levelClass(level) {
+        if (level === 'High') return 'level-high';
+        if (level === 'Moderate') return 'level-moderate';
+        if (level === 'Low') return 'level-low';
+        return 'level-none';
+      }
+      var html = [];
+      for (var i = 0; i < state.plots.length; i++) {
+        var plot = state.plots[i];
+        var plotName = plot.name || '';
+        var cropLabel = (NLCore.CROPS[plot.crop] && NLCore.CROPS[plot.crop].label) || plot.crop || '';
+        var latest = getLatestObservation(plot.id);
+        var level = null;
         if (latest) {
-          const est = NLCore.estimateObs(plot.crop, latest.nodules, latest.active);
-          levelText = 'Fixation level ' + NLCore.levelOf(plot.crop, est);
+          var est = NLCore.estimateObs(plot.crop, latest.nodules, latest.active);
+          level = NLCore.levelOf(plot.crop, est);
         }
-        return '<div class="advice-card">' +
-          '<h3>' + esc(plot.name) + ' <small>' + esc(crop.label) + ' · ' + levelText + '</small></h3>' +
-          '<ul>' + advice.map(function (item) { return '<li>' + esc(item) + '</li>'; }).join('') + '</ul>' +
-        '</div>';
-      }).join('');
+        var badgeText = latest ? levelText(level) : 'No observations yet';
+        var badgeClass = latest ? levelClass(level) : 'level-none';
+        var items = NLCore.adviceFor(plot, latest);
+        if (!Array.isArray(items)) items = [];
+        var list = '';
+        for (var j = 0; j < items.length; j++) {
+          list += '<li>' + esc(items[j]) + '</li>';
+        }
+        html.push('<article class="advice-card"><div class="advice-card-head"><h3>' + esc(plotName) + '</h3><span class="level-badge ' + badgeClass + '">' + badgeText + '</span><span class="muted">' + esc(cropLabel) + '</span></div><ul>' + list + '</ul></article>');
+      }
+      els.adviceList.innerHTML = html.join('');
     }
 
     function renderAll() {
@@ -778,6 +980,8 @@ if (typeof document !== 'undefined') {
 
     if (els.loadSample) {
       els.loadSample.addEventListener('click', function () {
+        if ((state.plots.length || state.observations.length) &&
+            !confirm('Replace your current plots and observations with the sample data?')) return;
         state = NLCore.sampleData();
         clearPendingPhoto();
         closePhotoOverlay();

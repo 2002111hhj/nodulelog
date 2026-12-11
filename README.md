@@ -15,8 +15,9 @@ researching biological nitrogen fixation, with a computer-science background.
   nodules per plant, share of pink (active) nodules, notes, and an optional
   photo (resized in the browser to at most 800 px and stored locally with
   the observation; click a thumbnail to view it full-size).
-- **Dashboard**: estimated fixed nitrogen (kg N), the equivalent urea (kg)
-  and money saved, with a trend view across observations.
+- **Dashboard**: estimated fixed nitrogen (kg N) as a headline range, the
+  equivalent urea (kg) and its value at an editable urea price, a per-plot
+  interval chart, and a per-plot trend over observation dates.
 - **Rotation advice**: simple rules based on crop and fixation level suggest
   what to plant next to use the nitrogen the legumes left behind.
 - **Sample data**: one click loads two demo plots so the dashboard is
@@ -52,7 +53,7 @@ python3 -m http.server 8000
 ```
 
 Data is stored in the browser's `localStorage`; nothing leaves the device.
-The urea price used for the money-saved figure is editable in the UI
+The urea price used for the urea-equivalent value is editable in the UI
 (default ¥2.2/kg).
 
 ## Deployment & cost
