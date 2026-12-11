@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NoduleLog 根瘤日记</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <h1>NoduleLog 根瘤日记</h1>
+  <p class="subtitle">Biological Nitrogen Fixation Observation Log · 豆科固氮观测记录</p>
+  <p class="disclaimer">固氮数字为文献经验估算，不是田间测量值 · Estimates, not measurements.</p>
+</header>
+
+<main>
+
+  <section id="dashboard">
+    <h2>仪表盘 <span class="en">Dashboard</span></h2>
+
+    <div class="stats">
+      <div class="stat">
+        <span class="stat-label">累计估算固氮 <span class="en-inline">kg N</span></span>
+        <strong class="stat-value" id="statN">0.0</strong>
+        <span class="stat-en">Estimated N fixed, cumulative</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">折算尿素 <span class="en-inline">kg</span></span>
+        <strong class="stat-value" id="statUrea">0.0</strong>
+        <span class="stat-en">Urea equivalent</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">估算省钱 <span class="en-inline">¥</span></span>
+        <strong class="stat-value" id="statMoney">0</strong>
+        <span class="stat-en">Estimated urea cost saved</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">地块 / 观测 <span class="en-inline">counts</span></span>
+        <strong class="stat-value" id="statPlots">0 / 0</strong>
+        <span class="stat-en">Plots / observations</span>
+      </div>
+    </div>
+
+    <div class="settings">
+      <label for="ureaPrice">尿素单价 <span class="en">Urea price</span></label>
+      <input type="number" id="ureaPrice" name="ureaPrice" step="0.1" min="0" value="2.2" inputmode="decimal">
+      <span class="unit">¥/kg</span>
+      <span class="hint">默认 2.2 · default 2.2</span>
+    </div>
+
+    <figure class="chart">
+      <figcaption>累计固氮趋势 <span class="en">Cumulative N fixed over time</span></figcaption>
+      <svg id="trendChart" viewBox="0 0 680 220" role="img" aria-label="累计估算固氮趋势图">
+        <title>累计估算固氮趋势 Cumulative estimated N fixed</title>
+        <text id="chartFallback" class="chart-fallback" x="340" y="114" text-anchor="middle">暂无数据 · No data yet</text>
+      </svg>
+    </figure>
+  </section>
+
+  <section id="plots">
+    <h2>地块 <span class="en">Plots</span></h2>
+
+    <form id="plotForm" class="form-grid">
+      <label for="plotName">地块名称 <span class="en">Plot name</span>
+        <input type="text" id="plotName" name="name" required placeholder="如 东坡试验田">
+      </label>
+      <label for="plotArea">面积 <span class="en">Area (ha)</span>
+        <input type="number" id="plotArea" name="areaHa" step="0.01" min="0" required>
+      </label>
+      <label for="plotCrop">作物 <span class="en">Crop</span>
+        <select id="plotCrop" name="crop">
+          <option value="soybean">大豆 Soybean</option>
+          <option value="peanut">花生 Peanut</option>
+          <option value="milkvetch">紫云英 Milk vetch</option>
+          <option value="alfalfa">苜蓿 Alfalfa</option>
+          <option value="other">其他豆科 Other legume</option>
+        </select>
+      </label>
+      <label for="plotSowDate">播种日期 <span class="en">Sow date</span>
+        <input type="date" id="plotSowDate" name="sowDate">
+      </label>
+      <div class="form-actions">
+        <button type="submit" class="btn">新增地块 <span class="en">Add plot</span></button>
+      </div>
+    </form>
+
+    <div id="plotList" class="list"></div>
+  </section>
+
+  <section id="observations">
+    <h2>观测 <span class="en">Observations</span></h2>
+
+    <form id="obsForm" class="form-grid">
+      <label for="obsPlot">地块 <span class="en">Plot</span>
+        <select id="obsPlot" name="plotId"></select>
+      </label>
+      <label for="obsDate">观测日期 <span class="en">Date</span>
+        <input type="date" id="obsDate" name="date" required>
+      </label>
+      <label for="obsNodules">单株根瘤数 <span class="en">Nodules per plant</span>
+        <input type="number" id="obsNodules" name="nodulesPerPlant" min="0" step="1" required>
+      </label>
+      <label for="obsActive">粉红根瘤占比 % <span class="en">Active (pink) %</span>
+        <input type="number" id="obsActive" name="activePct" min="0" max="100" step="1" placeholder="0–100">
+      </label>
+      <label for="obsNote" class="span-2">备注 <span class="en">Note</span>
+        <input type="text" id="obsNote" name="note" placeholder="如 主根瘤多、侧根少">
+      </label>
+      <div class="form-actions">
+        <button type="submit" class="btn">记录观测 <span class="en">Record observation</span></button>
+      </div>
+    </form>
+
+    <div id="obsList" class="list"></div>
+  </section>
+
+  <section id="advice">
+    <h2>轮作建议 <span class="en">Rotation Advice</span></h2>
+    <div id="adviceList" class="list"></div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="footer-actions">
+    <button type="button" id="loadSample" class="btn btn-quiet">载入示例数据 <span class="en">Load sample data</span></button>
+    <button type="button" id="clearAll" class="btn btn-quiet">清空全部 <span class="en">Clear all</span></button>
+  </div>
+  <p class="basis">依据：根瘤活性判读参考 Saskatchewan 省政府结瘤评估指南与澳洲 MLA 指南；潜力区间见项目文档 nfix-basis.md.</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
