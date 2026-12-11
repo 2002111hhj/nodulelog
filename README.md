@@ -1,4 +1,4 @@
-# NoduleLog 根瘤日记
+# NoduleLog
 
 A field log for legume growers and agronomy students that turns root-nodule
 observations into an estimate of biological nitrogen fixation — and of the

@@ -177,7 +177,7 @@ if (typeof document !== 'undefined') {
   }
 
   function initApp() {
-    const STORAGE_KEY = 'nodulelog.v1';
+    const STORAGE_KEY = 'nodulelog.v2';
 
     function defaultState() {
       return { plots: [], observations: [], settings: { ureaPrice: 2.2 } };
@@ -199,7 +199,7 @@ if (typeof document !== 'undefined') {
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return defaultState();
+        if (!raw) return normalizeState(NLCore.sampleData());
         return normalizeState(JSON.parse(raw));
       } catch (e) {
         return defaultState();
