@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NoduleLog</title>
 <meta name="description" content="A field log for legume root-nodule observations and literature-based estimates of biological nitrogen fixation.">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 
@@ -95,7 +95,7 @@
       </label>
       <label class="field" for="plotSowDate">
         <span class="field-label">Sowing date</span>
-        <input type="date" id="plotSowDate" name="sowDate">
+        <input type="text" id="plotSowDate" name="sowDate" placeholder="YYYY-MM-DD" pattern="\d{4}-\d{2}-\d{2}" title="Use YYYY-MM-DD" inputmode="numeric" autocomplete="off">
       </label>
       <div class="form-actions">
         <button type="submit" class="btn">Add plot</button>
@@ -119,7 +119,7 @@
       </label>
       <label class="field" for="obsDate">
         <span class="field-label">Date</span>
-        <input type="date" id="obsDate" name="date" required>
+        <input type="text" id="obsDate" name="date" placeholder="YYYY-MM-DD" pattern="\d{4}-\d{2}-\d{2}" title="Use YYYY-MM-DD" inputmode="numeric" autocomplete="off" required>
       </label>
       <label class="field" for="obsNodules">
         <span class="field-label">Nodules per plant</span>
@@ -164,6 +164,6 @@
   </p>
 </footer>
 
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
