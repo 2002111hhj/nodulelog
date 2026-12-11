@@ -209,8 +209,9 @@ if (typeof document !== 'undefined') {
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        return true;
       } catch (e) {
-        // ignore storage failures
+        return false;
       }
     }
 
@@ -262,11 +263,42 @@ if (typeof document !== 'undefined') {
       obsNodules: document.getElementById('obsNodules'),
       obsActive: document.getElementById('obsActive'),
       obsNote: document.getElementById('obsNote'),
+      obsPhoto: document.getElementById('obsPhoto'),
+      photoName: document.getElementById('photoName'),
+      photoPreview: document.getElementById('photoPreview'),
+      photoPreviewImg: document.getElementById('photoPreviewImg'),
+      photoRemove: document.getElementById('photoRemove'),
+      photoOverlay: document.getElementById('photoOverlay'),
+      photoOverlayImg: document.getElementById('photoOverlayImg'),
+      photoOverlayClose: document.getElementById('photoOverlayClose'),
       obsList: document.getElementById('obsList'),
       adviceList: document.getElementById('adviceList'),
       loadSample: document.getElementById('loadSample'),
       clearAll: document.getElementById('clearAll')
     };
+
+    let pendingPhoto = null;
+
+    function clearPendingPhoto() {
+      pendingPhoto = null;
+      if (els.obsPhoto) els.obsPhoto.value = '';
+      if (els.photoName) els.photoName.textContent = '';
+      if (els.photoPreview) els.photoPreview.hidden = true;
+      if (els.photoPreviewImg) els.photoPreviewImg.src = '';
+    }
+
+    function closePhotoOverlay() {
+      if (els.photoOverlayImg) els.photoOverlayImg.src = '';
+      if (els.photoOverlay) els.photoOverlay.hidden = true;
+    }
+
+    function openPhotoOverlay(obsId) {
+      if (!els.photoOverlay || !els.photoOverlayImg) return;
+      const obs = state.observations.find(function (o) { return o.id === obsId; });
+      if (!obs || typeof obs.photo !== 'string' || obs.photo.indexOf('data:image/') !== 0) return;
+      els.photoOverlayImg.src = obs.photo;
+      els.photoOverlay.hidden = false;
+    }
 
     function renderPlots() {
       const list = els.plotList;
@@ -316,7 +348,11 @@ if (typeof document !== 'undefined') {
           const est = NLCore.estimateObs(plot.crop, obs.nodules, obs.active);
           estimateText = fmt1(est.low) + '–' + fmt1(est.high) + ' kg N/ha';
         }
+        const photoHtml = typeof obs.photo === 'string' && obs.photo.indexOf('data:image/') === 0
+          ? '<img class="obs-thumb" src="' + esc(obs.photo) + '" alt="Observation photo" data-photo-obs="' + esc(obs.id) + '" tabindex="0" role="button" aria-label="View observation photo">'
+          : '';
         return '<div class="item">' +
+          photoHtml +
           '<div class="item-main">' +
             '<strong>' + esc(plotName) + '</strong>' +
             '<span>' + esc(obs.date) + ' · Nodules per plant ' + fmt1(obs.nodules) + ' · Active ' + fmt1(obs.active) + '%</span>' +
@@ -573,19 +609,121 @@ if (typeof document !== 'undefined') {
           return;
         }
         const id = 'o' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
-        state.observations.push({
+        const obs = {
           id: id,
           plotId: plotId,
           date: date,
           nodules: nodules,
           active: active,
           note: note
-        });
-        saveState();
+        };
+        if (pendingPhoto) {
+          obs.photo = pendingPhoto;
+        }
+        state.observations.push(obs);
+        const saved = saveState();
+        if (!saved && obs.photo) {
+          delete obs.photo;
+          saveState();
+          alert('Storage is full, so the observation was saved without its photo.');
+        }
         renderAll();
         els.obsForm.reset();
+        clearPendingPhoto();
       });
     }
+
+    if (els.obsPhoto) {
+      els.obsPhoto.addEventListener('change', function () {
+        const files = els.obsPhoto.files;
+        const file = files && files[0];
+        if (!file) return;
+        if (!file.type || file.type.indexOf('image/') !== 0) {
+          alert('Please choose an image file.');
+          clearPendingPhoto();
+          return;
+        }
+        if (typeof FileReader === 'undefined' || typeof Image === 'undefined') {
+          alert('Could not read that photo. Please try another image.');
+          clearPendingPhoto();
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = function () {
+          const image = new Image();
+          image.onload = function () {
+            try {
+              const naturalWidth = image.naturalWidth || image.width;
+              const naturalHeight = image.naturalHeight || image.height;
+              if (!naturalWidth || !naturalHeight) {
+                alert('Could not read that photo. Please try another image.');
+                clearPendingPhoto();
+                return;
+              }
+              const scale = Math.min(1, 800 / Math.max(naturalWidth, naturalHeight));
+              const width = Math.max(1, Math.round(naturalWidth * scale));
+              const height = Math.max(1, Math.round(naturalHeight * scale));
+              const canvas = document.createElement('canvas');
+              canvas.width = width;
+              canvas.height = height;
+              const ctx = canvas.getContext('2d');
+              if (!ctx) {
+                alert('Could not read that photo. Please try another image.');
+                clearPendingPhoto();
+                return;
+              }
+              ctx.drawImage(image, 0, 0, width, height);
+              const dataURL = canvas.toDataURL('image/jpeg', 0.7);
+              if (dataURL.length > 900000) {
+                alert('That photo is too large to store in this browser. Try a smaller image.');
+                clearPendingPhoto();
+                return;
+              }
+              pendingPhoto = dataURL;
+              if (els.photoPreviewImg) els.photoPreviewImg.src = dataURL;
+              if (els.photoPreview) els.photoPreview.hidden = false;
+              if (els.photoName) els.photoName.textContent = file.name;
+            } catch (e) {
+              alert('Could not read that photo. Please try another image.');
+              clearPendingPhoto();
+            }
+          };
+          image.onerror = function () {
+            alert('Could not read that photo. Please try another image.');
+            clearPendingPhoto();
+          };
+          image.src = reader.result;
+        };
+        reader.onerror = function () {
+          alert('Could not read that photo. Please try another image.');
+          clearPendingPhoto();
+        };
+        try {
+          reader.readAsDataURL(file);
+        } catch (e) {
+          alert('Could not read that photo. Please try another image.');
+          clearPendingPhoto();
+        }
+      });
+    }
+
+    if (els.photoRemove) {
+      els.photoRemove.addEventListener('click', clearPendingPhoto);
+    }
+
+    if (els.photoOverlay) {
+      els.photoOverlay.addEventListener('click', closePhotoOverlay);
+    }
+
+    if (els.photoOverlayClose) {
+      els.photoOverlayClose.addEventListener('click', closePhotoOverlay);
+    }
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key !== 'Escape' && event.key !== 'Esc') return;
+      if (!els.photoOverlay || els.photoOverlay.hidden) return;
+      closePhotoOverlay();
+    });
 
     if (els.plotList) {
       els.plotList.addEventListener('click', function (event) {
@@ -604,6 +742,11 @@ if (typeof document !== 'undefined') {
 
     if (els.obsList) {
       els.obsList.addEventListener('click', function (event) {
+        const thumb = event.target.closest ? event.target.closest('img.obs-thumb[data-photo-obs]') : null;
+        if (thumb) {
+          openPhotoOverlay(thumb.getAttribute('data-photo-obs'));
+          return;
+        }
         const button = event.target.closest ? event.target.closest('button[data-delete-obs]') : null;
         if (!button) return;
         const id = button.getAttribute('data-delete-obs');
@@ -611,6 +754,14 @@ if (typeof document !== 'undefined') {
         state.observations = state.observations.filter(function (o) { return o.id !== id; });
         saveState();
         renderAll();
+      });
+
+      els.obsList.addEventListener('keydown', function (event) {
+        if (event.key !== 'Enter' && event.key !== ' ' && event.key !== 'Spacebar') return;
+        const thumb = event.target.closest ? event.target.closest('img.obs-thumb[data-photo-obs]') : null;
+        if (!thumb) return;
+        event.preventDefault();
+        openPhotoOverlay(thumb.getAttribute('data-photo-obs'));
       });
     }
 
@@ -628,6 +779,8 @@ if (typeof document !== 'undefined') {
     if (els.loadSample) {
       els.loadSample.addEventListener('click', function () {
         state = NLCore.sampleData();
+        clearPendingPhoto();
+        closePhotoOverlay();
         saveState();
         renderAll();
       });
@@ -637,6 +790,8 @@ if (typeof document !== 'undefined') {
       els.clearAll.addEventListener('click', function () {
         if (!confirm('Clear all plots and observations?')) return;
         state = defaultState();
+        clearPendingPhoto();
+        closePhotoOverlay();
         saveState();
         renderAll();
       });

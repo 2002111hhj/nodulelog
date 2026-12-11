@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NoduleLog</title>
 <meta name="description" content="A field log for legume root-nodule observations and literature-based estimates of biological nitrogen fixation.">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 
@@ -133,6 +133,19 @@
         <span class="field-label">Note</span>
         <input type="text" id="obsNote" name="note" placeholder="Many nodules on the main root, few on laterals">
       </label>
+      <div class="field span-2 photo-field">
+        <span class="field-label">Photo (optional)</span>
+        <div class="photo-row">
+          <label class="btn btn-quiet photo-pick" for="obsPhoto">Add photo</label>
+          <input type="file" id="obsPhoto" name="photo" accept="image/*" hidden>
+          <span id="photoName" class="photo-name"></span>
+        </div>
+        <div id="photoPreview" class="photo-preview" hidden>
+          <img id="photoPreviewImg" alt="Selected observation photo">
+          <button type="button" id="photoRemove" class="btn btn-quiet">Remove photo</button>
+        </div>
+        <p class="hint">Optional. The photo is resized in your browser (longest side at most 800 px) and stored only on this device.</p>
+      </div>
       <div class="form-actions">
         <button type="submit" class="btn">Record observation</button>
       </div>
@@ -164,6 +177,11 @@
   </p>
 </footer>
 
-<script src="app.js?v=4"></script>
+<div id="photoOverlay" class="photo-overlay" hidden role="dialog" aria-modal="true" aria-label="Observation photo">
+  <img id="photoOverlayImg" alt="Observation photo">
+  <button type="button" id="photoOverlayClose" class="btn btn-quiet">Close</button>
+</div>
+
+<script src="app.js?v=5"></script>
 </body>
 </html>

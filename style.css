@@ -565,3 +565,95 @@ th{
   .stat{ border-left:0; padding-left:0; }
   .stat:nth-child(n+2){ border-top:1px solid var(--line); }
 }
+
+/* Photo upload field */
+.photo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.photo-pick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+
+.photo-name {
+  font-size: 0.78rem;
+  color: var(--muted);
+  word-break: break-all;
+  overflow-wrap: anywhere;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.photo-preview {
+  display: flex;
+  flex-direction: row;
+  gap: 12px;
+  align-items: flex-start;
+  margin-top: 10px;
+}
+
+.photo-preview[hidden] {
+  display: none;
+}
+
+.photo-preview img {
+  max-width: 160px;
+  max-height: 160px;
+  object-fit: cover;
+  border: 1px solid var(--line-strong);
+  background: var(--card);
+}
+
+.obs-thumb {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border: 1px solid var(--line-strong);
+  cursor: zoom-in;
+  flex: none;
+  background: var(--card);
+}
+
+.photo-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(22, 41, 29, 0.94);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+}
+
+.photo-overlay[hidden] {
+  display: none;
+}
+
+.photo-overlay img {
+  max-width: min(92vw, 900px);
+  max-height: 82vh;
+  object-fit: contain;
+  border: 1px solid var(--line-strong);
+  background: var(--card);
+}
+
+.photo-overlay .btn-quiet {
+  color: var(--paper);
+  border-color: var(--paper);
+  background: transparent;
+}
+
+.photo-overlay .btn-quiet:hover {
+  color: var(--paper);
+  border-color: var(--paper);
+}

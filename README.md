@@ -12,7 +12,9 @@ researching biological nitrogen fixation, with a computer-science background.
 
 - **Plots**: register a plot (name, area, legume crop, sowing date).
 - **Observations**: record what you see when you dig up a plant — date,
-  nodules per plant, share of pink (active) nodules, notes.
+  nodules per plant, share of pink (active) nodules, notes, and an optional
+  photo (resized in the browser to at most 800 px and stored locally with
+  the observation; click a thumbnail to view it full-size).
 - **Dashboard**: estimated fixed nitrogen (kg N), the equivalent urea (kg)
   and money saved, with a trend view across observations.
 - **Rotation advice**: simple rules based on crop and fixation level suggest
